@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AISec — AI Risk Self-Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f9fafb;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --line: #e5e7eb;
+    --line-2: #eef0f3;
+    --brand: #4338ca;
+    --brand-ink: #3730a3;
+    --brand-soft: #eef2ff;
+    --green: #059669;
+    --green-soft: #ecfdf5;
+    --amber: #d97706;
+    --amber-soft: #fffbeb;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
+    --shadow-md: 0 4px 16px rgba(16,24,40,.08);
+    --shadow-lg: 0 12px 40px rgba(16,24,40,.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    /* Light, institutional background: soft brand-tinted wash + faint grid,
+       reminiscent of a formal governance/compliance document. */
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1100px 520px at 85% -8%, rgba(67,56,202,.07), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, rgba(8,145,178,.06), transparent 55%),
+      linear-gradient(rgba(15,23,42,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,23,42,.028) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+  }
+
+  /* Top navigation */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .topbar .inner { max-width: 960px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.2px; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--brand);
+    display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 800;
+  }
+  .logo .name { font-size: 16px; }
+  .logo .name span { color: var(--muted); font-weight: 500; }
+  .topbar .spacer { flex: 1; }
+  .topbar .navlink { color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; }
+  .topbar .navlink:hover { color: var(--ink); }
+
+  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 24px 96px; }
+
+  /* Cards / surfaces */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 32px;
+    box-shadow: var(--shadow-sm);
+  }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); margin-bottom: 10px; }
+  h1.hero { font-size: 32px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 12px; font-weight: 800; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 0 0 8px; font-weight: 700; }
+  h3 { font-size: 15px; font-weight: 700; margin: 0 0 12px; letter-spacing: -.01em; }
+  p.lead { color: var(--muted); margin: 0 0 24px; font-size: 15px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 0 12px; }
+  .section-head h3 { margin: 0; }
+
+  /* Buttons */
+  .btn {
+    appearance: none; cursor: pointer; font-family: inherit;
+    font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+    padding: 11px 18px; border-radius: var(--radius-sm);
+    border: 1px solid transparent; display: inline-flex; align-items: center; gap: 8px;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease;
+  }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-primary:hover { background: var(--brand-ink); }
+  .btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--brand-soft); }
+  .btn-secondary { background: var(--surface); color: var(--ink-2); border-color: var(--line); }
+  .btn-secondary:hover { background: var(--surface-2); border-color: #d5dae2; }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: transparent; padding-left: 4px; padding-right: 4px; }
+  .btn-ghost:hover { color: var(--ink); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; align-items: center; margin-top: 28px; flex-wrap: wrap; }
+  .btn-row .spacer { flex: 1; }
+
+  /* Feature list on intro */
+  .domain-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 4px; }
+  .features { display: grid; gap: 14px; margin: 24px 0 4px; }
+  .feature { display: flex; gap: 12px; align-items: flex-start; }
+  .feature .ic { width: 22px; height: 22px; flex: none; border-radius: 6px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-size: 12px; font-weight: 800; margin-top: 1px; }
+  .feature .txt { font-size: 14px; color: var(--ink-2); }
+  .feature .txt b { color: var(--ink); font-weight: 600; }
+
+  /* Progress */
+  .progress-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .progress-head .step { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .progress-head .count { font-size: 13px; font-weight: 600; color: var(--brand); }
+  .progress { height: 6px; background: var(--line-2); border-radius: 99px; overflow: hidden; margin-bottom: 28px; }
+  .progress > i { display: block; height: 100%; background: var(--brand); border-radius: 99px; transition: width .3s ease; }
+
+  /* Profile chips */
+  .chip {
+    display: flex; gap: 14px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 12px; cursor: pointer; transition: border-color .12s ease, background .12s ease;
+    background: var(--surface);
+  }
+  .chip:hover { border-color: #cdd3dd; }
+  .chip.sel { border-color: var(--brand); background: var(--brand-soft); }
+  .chip .box { width: 20px; height: 20px; flex: none; border: 1.5px solid var(--line); border-radius: 6px; margin-top: 2px; display: grid; place-items: center; background: #fff; transition: all .12s ease; }
+  .chip.sel .box { background: var(--brand); border-color: var(--brand); }
+  .chip .box svg { width: 12px; height: 12px; opacity: 0; }
+  .chip.sel .box svg { opacity: 1; }
+  .chip .t { font-weight: 600; font-size: 15px; }
+  .chip .d { color: var(--muted); font-size: 14px; margin-top: 3px; }
+  .chip input { display: none; }
+
+  /* Questions */
+  .q { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; background: var(--surface); }
+  .q .qhead { display: flex; gap: 10px; margin-bottom: 14px; }
+  .q .qnum { flex: none; font-size: 12px; font-weight: 700; color: var(--brand); background: var(--brand-soft); border-radius: 6px; padding: 2px 8px; height: fit-content; margin-top: 1px; }
+  .q .qmeta { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  .q .qtext { font-weight: 600; font-size: 15px; color: var(--ink); }
+  /* domain tag chip (used on questions and risks) */
+  .dtag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .01em; padding: 3px 9px; border-radius: 99px; border: 1px solid transparent; white-space: nowrap; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .opt {
+    text-align: center; border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 10px; cursor: pointer; color: var(--ink-2); user-select: none;
+    font-size: 14px; font-weight: 500; transition: all .12s ease; background: var(--surface-2);
+  }
+  .opt:hover { border-color: #cdd3dd; background: #fff; }
+  .opt.sel { background: var(--brand); color: #fff; border-color: var(--brand); font-weight: 600; }
+  .opt input { display: none; }
+
+  /* Score gauge */
+  .scorecard { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; background: var(--surface-2); }
+  .score-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .score-top .label { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .badge { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 99px; }
+  .badge .dot { width: 8px; height: 8px; border-radius: 99px; }
+  .gauge { height: 10px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
+  .gauge > i { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .scoreline { color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+  /* Risk name list (free) */
+  .names { list-style: none; padding: 0; margin: 0; }
+  .names li { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--surface); font-weight: 600; font-size: 14px; }
+  .names li .dot { width: 8px; height: 8px; border-radius: 99px; flex: none; }
+  .names li .arrow { margin-left: auto; color: var(--line); }
+  .empty { color: var(--muted); font-size: 14px; padding: 16px; border: 1px dashed var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+
+  /* Risk detail cards */
+  .risk { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; background: var(--surface); overflow: hidden; }
+  .risk > summary { list-style: none; cursor: pointer; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+  .risk > summary::-webkit-details-marker { display: none; }
+  .risk .dot { width: 9px; height: 9px; border-radius: 99px; flex: none; }
+  .risk .rname { font-weight: 600; font-size: 15px; }
+  .risk .caret { margin-left: auto; color: var(--muted); transition: transform .2s ease; display: grid; }
+  .risk[open] .caret { transform: rotate(180deg); }
+  .risk .body { padding: 4px 18px 20px; color: var(--ink-2); font-size: 14px; }
+  .risk .body p { margin: 0 0 4px; }
+  .risk .body h4 { color: var(--muted); margin: 18px 0 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .controls { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .controls li { background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .why { margin-top: 16px; font-size: 13px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--brand-ink); }
+  .why b { font-weight: 700; }
+
+  /* Locked / paywall */
+  .lockbox { position: relative; margin-top: 20px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  .lockbox .blurred { filter: blur(5px); opacity: .55; pointer-events: none; user-select: none; padding: 16px; }
+  .lockbox .overlay {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 28px;
+    background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.94) 55%);
+  }
+  .paywall { max-width: 420px; }
+  .paywall .plock { width: 40px; height: 40px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; margin: 0 auto 14px; }
+  .paywall h3 { font-size: 18px; margin: 0 0 4px; }
+  .paywall .price { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
+  .paywall .price small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .paywall .sub { color: var(--muted); font-size: 13px; margin: 4px 0 18px; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: none; place-items: center; padding: 20px; z-index: 50; backdrop-filter: blur(2px); }
+  .modal-bg.show { display: grid; }
+  .modal { max-width: 400px; width: 100%; box-shadow: var(--shadow-lg); }
+  .modal h2 { font-size: 18px; }
+  .receipt { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line-2); color: var(--muted); font-size: 14px; }
+  .receipt:last-of-type { border-bottom: none; font-weight: 700; color: var(--ink); }
+  .receipt b { color: var(--ink); font-weight: 600; }
+  .demo-note { font-size: 12px; color: var(--amber); margin-top: 16px; text-align: center; background: var(--amber-soft); border: 1px solid #fde68a; border-radius: var(--radius-sm); padding: 8px 10px; }
+
+  .paid-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--green); background: var(--green-soft); border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 99px; }
+  .hidden { display: none !important; }
+  .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  .disclaimer { color: var(--muted); font-size: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="inner">
+    <div class="logo">
+      <div class="mark">A</div>
+      <div class="name">AISec <span>· Risk Assessment</span></div>
+    </div>
+    <div class="spacer"></div>
+    <a class="navlink" href="#" onclick="return false">How it works</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <!-- INTRO -->
+  <section id="screen-intro" class="card">
+    <div class="eyebrow">AI Compliance · IP · Risk</div>
+    <h1 class="hero">Assess your organization's AI risk in minutes</h1>
+    <p class="lead">A structured self-assessment covering AI governance, data &amp; privacy, security, intellectual property,
+      legal compliance, and transparency. Get a clear report of the risks most relevant to you — and the controls that mitigate them.</p>
+    <div class="domain-row" id="introDomains"></div>
+    <div class="features">
+      <div class="feature"><div class="ic">✓</div><div class="txt"><b>Free overview</b> — 6 questions across all risk domains, your exposure score and the risks that apply.</div></div>
+      <div class="feature"><div class="ic">★</div><div class="txt"><b>Full report ($3.99)</b> — 13 questions with detailed risks, mitigation controls, and why each applies to you.</div></div>
+      <div class="feature"><div class="ic">⏱</div><div class="txt"><b>About 3 minutes.</b> No account or sign-up required.</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="go('profile')">Start assessment →</button>
+    </div>
+    <p class="disclaimer" style="margin-top:24px">Aligned with the ICC AI Self-Assessment Guide and established AI risk-management frameworks.
+      Informational only — not legal advice or a formal audit.</p>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="screen-profile" class="card hidden">
+    <div class="progress-head"><span class="step">Getting started</span></div>
+    <h2>How does your organization work with Generative AI?</h2>
+    <p class="lead">Select all that apply — this tailors which risks we evaluate.</p>
+    <div id="profileChips"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="go('intro')">← Back</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('free')">Continue →</button>
+    </div>
+  </section>
+
+  <!-- FREE QUESTIONS -->
+  <section id="screen-free" class="card hidden">
+    <div class="progress-head"><span class="step">Free assessment</span><span class="count" id="freeCount">0 of 6</span></div>
+    <div class="progress"><i id="freeProg" style="width:0%"></i></div>
+    <h2>Your Generative AI practices</h2>
+    <p class="lead">Answer honestly — “Not sure” counts as a partial gap.</p>
+    <div id="freeQs"></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="go('profile')">← Back</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="freeNext" onclick="go('freeReport')">See risk overview →</button>
+    </div>
+  </section>
+
+  <!-- FREE REPORT -->
+  <section id="screen-freeReport" class="card hidden">
+    <div class="eyebrow">Your results</div>
+    <h2>Risk overview</h2>
+    <p class="lead">Based on your 6 free answers. Unlock the full report for detailed risks and mitigations.</p>
+
+    <div class="scorecard">
+      <div class="score-top">
+        <span class="label">Overall risk exposure</span>
+        <span class="badge" id="freeBadge"><span class="dot"></span><span id="freeLvl">–</span></span>
+      </div>
+      <div class="gauge"><i id="freeGauge" style="width:0%"></i></div>
+      <div class="scoreline" id="freeScoreLine"></div>
+    </div>
+
+    <div class="section-head"><h3>Relevant risks</h3><span class="count" style="color:var(--muted);font-size:13px" id="freeRiskCount">0</span></div>
+    <ul class="names" id="freeNames"></ul>
+
+    <div class="lockbox">
+      <div class="blurred" id="lockPreview"></div>
+      <div class="overlay">
+        <div class="paywall">
+          <div class="plock">🔒</div>
+          <h3>Unlock your full report</h3>
+          <div class="price">$3.99<small> / one-time</small></div>
+          <div class="sub">7 more questions · detailed risk descriptions · recommended mitigation controls · why each risk applies to you.</div>
+          <button class="btn btn-primary" onclick="openPay()">Unlock full report</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="restart()">↺ Start over</button>
+    </div>
+  </section>
+
+  <!-- PAID QUESTIONS -->
+  <section id="screen-paid" class="card hidden">
+    <div class="progress-head"><span class="step">Full assessment <span class="paid-badge">✓ Unlocked</span></span><span class="count" id="paidCount">0 of 7</span></div>
+    <div class="progress"><i id="paidProg" style="width:0%"></i></div>
+    <h2>A few more questions</h2>
+    <p class="lead">These deepen the analysis across governance, security, IP, compliance, and transparency.</p>
+    <div id="paidQs"></div>
+    <div class="btn-row">
+      <div class="spacer"></div>
+      <button class="btn btn-primary" id="paidNext" onclick="go('fullReport')">See full report →</button>
+    </div>
+  </section>
+
+  <!-- FULL REPORT -->
+  <section id="screen-fullReport" class="card hidden">
+    <div class="eyebrow">Your results <span class="paid-badge" style="vertical-align:middle">✓ Full report</span></div>
+    <h2>Your AI risk report</h2>
+    <p class="lead">Based on all 13 answers. Expand each risk for its mitigating controls.</p>
+
+    <div class="scorecard">
+      <div class="score-top">
+        <span class="label">Overall risk exposure</span>
+        <span class="badge" id="fullBadge"><span class="dot"></span><span id="fullLvl">–</span></span>
+      </div>
+      <div class="gauge"><i id="fullGauge" style="width:0%"></i></div>
+      <div class="scoreline" id="fullScoreLine"></div>
+    </div>
+
+    <div class="section-head"><h3>Relevant risks</h3><span class="count" style="color:var(--muted);font-size:13px" id="fullRiskCount">0</span></div>
+    <div id="fullRisks"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="restart()">↺ Start over</button>
+    </div>
+    <p class="disclaimer">This assessment is informational and does not constitute legal advice, a formal security audit, or a regulatory conformity assessment. Consult qualified advisors for your specific obligations.</p>
+  </section>
+</div>
+
+<!-- PAY MODAL -->
+<div class="modal-bg" id="payModal">
+  <div class="card modal">
+    <h2>Unlock full report</h2>
+    <p class="lead">Confirm to reveal the remaining questions and your detailed risk breakdown.</p>
+    <div class="receipt"><span>Full AI Risk Report</span><b>$3.99</b></div>
+    <div class="receipt"><span>Total due</span><b>$3.99</b></div>
+    <div class="btn-row">
+      <button class="btn btn-secondary" onclick="closePay()">Cancel</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="confirmPay()">Pay $3.99 & unlock</button>
+    </div>
+    <div class="demo-note">⚠ Demo mode — this is a simulated payment. You will not be charged.</div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Data ---------------- */
+const PROFILE = [
+  { id: 'builder', t: 'Model Builder', d: 'We train, fine-tune, or adapt our own foundation or domain-specific models.' },
+  { id: 'integrator', t: 'Model Integrator', d: 'We build apps or features on top of models we access (via API or downloaded) but don\'t train them ourselves.' },
+];
+
+// Risk domains — align with the ICC AI Self-Assessment Guide (compliance, IP, risk)
+// and common AI risk-assessment frameworks (governance, data, security, ethics).
+const DOMAINS = {
+  governance:   { label: 'Governance & Oversight', color: '#4338ca' },
+  data:         { label: 'Data & Privacy',          color: '#0891b2' },
+  security:     { label: 'Model & Security',        color: '#dc2626' },
+  ip:           { label: 'IP & Confidentiality',    color: '#7c3aed' },
+  compliance:   { label: 'Legal & Compliance',      color: '#059669' },
+  transparency: { label: 'Transparency & Fairness', color: '#d97706' },
+};
+
+// answerable questions: answer stored as 'yes' | 'no' | 'unsure'
+// Each maps to a domain. The free tier samples one question per domain;
+// the paid tier deepens each domain.
+const QUESTIONS = [
+  // FREE (Q1-Q6) — one per domain
+  { id: 1, tier: 'free', domain: 'governance', text: 'Do you have documented AI governance with clear ownership, human oversight, and escalation procedures for AI decisions?' },
+  { id: 2, tier: 'free', domain: 'data', text: 'Do you manage user and training data in line with consent, privacy law, and data-minimization principles?' },
+  { id: 3, tier: 'free', domain: 'security', text: 'Do you maintain an inventory of your models and datasets and enforce access controls against unauthorized copying?' },
+  { id: 4, tier: 'free', domain: 'ip', text: 'Do you take steps to protect your confidential information and IP from leaking into or out of AI systems (e.g. via prompts or outputs)?' },
+  { id: 5, tier: 'free', domain: 'compliance', text: 'Have you assessed which AI regulations apply to you (e.g. EU AI Act, GDPR) and whether your use is lawful and conformant?' },
+  { id: 6, tier: 'free', domain: 'transparency', text: 'Do you disclose AI use to affected users and test outputs for bias, fairness, and accuracy?' },
+  // PAID (Q7-Q13) — depth across domains
+  { id: 7, tier: 'paid', domain: 'governance', text: 'Do you build or deploy AI agents or tools that can take actions on behalf of internal or external users?' },
+  { id: 8, tier: 'paid', domain: 'security', text: 'Do you validate and sanitize inputs to your models to resist prompt injection and jailbreaks?' },
+  { id: 9, tier: 'paid', domain: 'security', text: 'Do you validate and sanitize model outputs before they are used or shown to users?' },
+  { id: 10, tier: 'paid', domain: 'security', text: 'Do you run adversarial testing / red-teaming and verify model & dataset provenance (signing, trusted sources)?' },
+  { id: 11, tier: 'paid', domain: 'ip', text: 'Do your vendor/model contracts and training-data sourcing clearly address IP ownership, licensing, and indemnification?' },
+  { id: 12, tier: 'paid', domain: 'compliance', text: 'Do you keep records of AI risk assessments, testing, and decisions to demonstrate accountability to regulators?' },
+  { id: 13, tier: 'paid', domain: 'transparency', text: 'For AI agents and high-impact decisions, do you constrain permissions, log actions, and keep a human in the loop?' },
+];
+
+// For "protective" questions, a NO/UNSURE answer triggers risk.
+// Q7 is a "gate": answering YES means you build agents (enables agent risks).
+const RISKS = [
+  // Governance
+  { id: 'lack-of-oversight', name: 'Inadequate Governance & Oversight', tier: 'free', domain: 'governance',
+    desc: 'Without clear ownership, human oversight, and escalation paths, AI decisions can go unchallenged and accountability gaps emerge.',
+    controls: ['AI Governance Framework', 'Human-in-the-Loop Oversight', 'Roles & Accountability', 'Escalation Procedures'],
+    triggers: [{ q: 1 }, { q: 12 }] },
+  { id: 'rogue-actions', name: 'Rogue Agent Actions', tier: 'paid', domain: 'governance', agentGated: true,
+    desc: 'Unintended actions executed by AI agents or extensions, creating cascading risk to reputation, user trust, security, and safety.',
+    controls: ['Agent Permissions', 'Human-in-the-Loop Controls', 'Agent Observability & Logging'],
+    triggers: [{ q: 13 }] },
+
+  // Data & Privacy
+  { id: 'excessive-data-handling', name: 'Excessive Data Handling', tier: 'free', domain: 'data',
+    desc: 'Handling personal or user data beyond consent, purpose, or minimization principles, exposing the organization to privacy and compliance risk.',
+    controls: ['User Data Management', 'Data Minimization', 'Privacy Enhancing Technologies'],
+    triggers: [{ q: 2 }] },
+  { id: 'sensitive-data-disclosure', name: 'Sensitive Data Disclosure', tier: 'paid', domain: 'data',
+    desc: 'The model discloses personal or sensitive data, threatening user privacy, organizational reputation, and compliance standing.',
+    controls: ['Privacy Enhancing Technologies', 'Input & Output Sanitization', 'User Data Management'],
+    triggers: [{ q: 2 }, { q: 9 }], agentAmplified: true },
+
+  // Model & Security
+  { id: 'model-data-compromise', name: 'Model & Data Compromise', tier: 'free', domain: 'security',
+    desc: 'Weak inventory or access control enables model exfiltration, source tampering, and data poisoning — the theft or corruption of your core AI assets.',
+    controls: ['Model & Data Inventory Management', 'Access Controls', 'Integrity & Provenance Verification'],
+    triggers: [{ q: 3 }, { q: 10 }] },
+  { id: 'prompt-injection', name: 'Prompt Injection', tier: 'paid', domain: 'security',
+    desc: 'Tricking a model into running unintended instructions, changing its behavior. Amplified when the model drives agents.',
+    controls: ['Input Validation & Sanitization', 'Adversarial Testing', 'System-Prompt Isolation'],
+    triggers: [{ q: 8 }], agentAmplified: true },
+  { id: 'insecure-model-output', name: 'Insecure or Inaccurate Output', tier: 'paid', domain: 'security',
+    desc: 'Unvalidated or hallucinated model output flowing into downstream systems or users, enabling injection, errors, or misinformation.',
+    controls: ['Output Validation & Sanitization', 'Grounding & Fact-Checking', 'Secure-by-Default Frameworks'],
+    triggers: [{ q: 9 }] },
+  { id: 'model-evasion', name: 'Model Evasion & Weak Robustness', tier: 'paid', domain: 'security',
+    desc: 'Crafted inputs cause the model to make mistakes or bypass intended behavior; untested provenance lets tampered models slip in.',
+    controls: ['Adversarial Training & Testing', 'Model & Data Provenance', 'Robustness Evaluation'],
+    triggers: [{ q: 10 }, { q: 8 }] },
+
+  // IP & Confidentiality
+  { id: 'ip-leakage', name: 'IP & Confidential-Information Leakage', tier: 'free', domain: 'ip',
+    desc: 'Confidential business information or trade secrets leaking into prompts, training data, or model outputs — potentially unrecoverable once exposed.',
+    controls: ['Prompt & Data Loss Prevention', 'Confidentiality Controls', 'Employee AI-Use Policy'],
+    triggers: [{ q: 4 }] },
+  { id: 'ip-ownership-risk', name: 'Unclear IP Ownership & Licensing', tier: 'paid', domain: 'ip',
+    desc: 'Ambiguous rights over AI outputs, training data, or third-party models can lead to infringement claims or loss of ownership.',
+    controls: ['Contractual IP & Indemnity Terms', 'Training-Data Licensing Review', 'Output Ownership Policy'],
+    triggers: [{ q: 4 }, { q: 11 }] },
+
+  // Legal & Compliance
+  { id: 'regulatory-noncompliance', name: 'Regulatory Non-Compliance', tier: 'free', domain: 'compliance',
+    desc: 'Deploying AI without assessing applicable regulation (EU AI Act, GDPR, sectoral rules) risks fines, enforcement, and forced withdrawal.',
+    controls: ['Regulatory Mapping', 'Conformity Assessment', 'Lawful-Basis Review'],
+    triggers: [{ q: 5 }] },
+  { id: 'accountability-gap', name: 'Accountability & Record-Keeping Gap', tier: 'paid', domain: 'compliance',
+    desc: 'Missing documentation of risk assessments, testing, and decisions makes it hard to demonstrate accountability if challenged.',
+    controls: ['Assessment Documentation', 'Audit Trail & Logging', 'Model & Decision Records'],
+    triggers: [{ q: 12 }] },
+
+  // Transparency & Fairness
+  { id: 'transparency-bias', name: 'Inadequate Transparency & Bias', tier: 'free', domain: 'transparency',
+    desc: 'Undisclosed AI use and untested outputs can produce unfair discrimination, erode trust, and breach transparency obligations.',
+    controls: ['AI-Use Disclosure', 'Bias & Fairness Testing', 'Explainability'],
+    triggers: [{ q: 6 }] },
+  { id: 'unaccountable-decisions', name: 'Unaccountable High-Impact Decisions', tier: 'paid', domain: 'transparency',
+    desc: 'High-impact automated decisions without human review or logging can cause harm that is hard to detect, contest, or remediate.',
+    controls: ['Human-in-the-Loop Review', 'Decision Logging', 'Contestability & Redress'],
+    triggers: [{ q: 13 }, { q: 6 }] },
+];
+
+/* ---------------- Helpers ---------------- */
+// Escape text before it goes into innerHTML, so any HTML in the data
+// (now static, but safe if it ever becomes dynamic) is rendered as text, not markup.
+function esc(v) {
+  return String(v).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+/* ---------------- State ---------------- */
+const state = {
+  profile: new Set(),
+  answers: {},       // { [qid]: 'yes'|'no'|'unsure' }
+  unlocked: false,
+};
+
+/* ---------------- Navigation ---------------- */
+const SCREENS = ['intro','profile','free','freeReport','paid','fullReport'];
+function go(name) {
+  SCREENS.forEach(s => document.getElementById('screen-' + s).classList.add('hidden'));
+  document.getElementById('screen-' + name).classList.remove('hidden');
+  if (name === 'freeReport') renderFreeReport();
+  if (name === 'fullReport') renderFullReport();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- Rendering: profile ---------------- */
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+function renderProfile() {
+  const host = document.getElementById('profileChips');
+  host.innerHTML = '';
+  PROFILE.forEach(p => {
+    const el = document.createElement('label');
+    el.className = 'chip' + (state.profile.has(p.id) ? ' sel' : '');
+    el.innerHTML = `<input type="checkbox" ${state.profile.has(p.id) ? 'checked' : ''}>
+      <div class="box">${CHECK_SVG}</div>
+      <div><div class="t">${esc(p.t)}</div><div class="d">${esc(p.d)}</div></div>`;
+    el.querySelector('input').addEventListener('change', e => {
+      if (e.target.checked) state.profile.add(p.id); else state.profile.delete(p.id);
+      el.classList.toggle('sel', e.target.checked);
+    });
+    host.appendChild(el);
+  });
+}
+
+/* ---------------- Rendering: questions ---------------- */
+function questionEl(q) {
+  const wrap = document.createElement('div');
+  wrap.className = 'q';
+  const dom = DOMAINS[q.domain];
+  wrap.innerHTML = `<div class="qhead">
+      <span class="qnum">Q${q.id}</span>
+      <div class="qmeta">
+        <span class="qtext">${esc(q.text)}</span>
+        <span class="dtag" style="color:${dom.color};background:${dom.color}14;border-color:${dom.color}33">${esc(dom.label)}</span>
+      </div>
+    </div><div class="opts"></div>`;
+  const opts = wrap.querySelector('.opts');
+  [['yes','Yes'],['no','No'],['unsure','Not sure']].forEach(([val,label]) => {
+    const o = document.createElement('label');
+    o.className = 'opt' + (state.answers[q.id] === val ? ' sel' : '');
+    o.innerHTML = `<input type="radio" name="q${q.id}" value="${val}"><span>${label}</span>`;
+    o.addEventListener('click', () => {
+      state.answers[q.id] = val;
+      opts.querySelectorAll('.opt').forEach(x => x.classList.remove('sel'));
+      o.classList.add('sel');
+      updateProgress();
+    });
+    opts.appendChild(o);
+  });
+  return wrap;
+}
+function renderQuestions() {
+  const freeHost = document.getElementById('freeQs');
+  const paidHost = document.getElementById('paidQs');
+  freeHost.innerHTML = ''; paidHost.innerHTML = '';
+  QUESTIONS.filter(q => q.tier === 'free').forEach(q => freeHost.appendChild(questionEl(q)));
+  QUESTIONS.filter(q => q.tier === 'paid').forEach(q => paidHost.appendChild(questionEl(q)));
+}
+function updateProgress() {
+  const free = QUESTIONS.filter(q => q.tier === 'free');
+  const paid = QUESTIONS.filter(q => q.tier === 'paid');
+  const fa = free.filter(q => state.answers[q.id]).length;
+  const pa = paid.filter(q => state.answers[q.id]).length;
+  document.getElementById('freeProg').style.width = (fa / free.length * 100) + '%';
+  document.getElementById('freeCount').textContent = `${fa} of ${free.length}`;
+  document.getElementById('freeNext').disabled = fa < free.length;
+  document.getElementById('paidProg').style.width = (pa / paid.length * 100) + '%';
+  document.getElementById('paidCount').textContent = `${pa} of ${paid.length}`;
+  document.getElementById('paidNext').disabled = pa < paid.length;
+}
+
+/* ---------------- Scoring & risk evaluation ---------------- */
+const buildsAgents = () => state.answers[7] === 'yes';
+// weight contributed by an answer to a protective question: no=1, unsure=0.5, yes=0
+const answerWeight = a => a === 'no' ? 1 : a === 'unsure' ? 0.5 : 0;
+
+// Evaluate a single risk. Returns { hit, reasons, score, max } or null if not applicable.
+function evalRisk(risk) {
+  if (risk.agentGated && !buildsAgents()) return null; // Rogue Actions only if you build agents
+  let score = 0, max = 0;
+  const reasons = [];
+  risk.triggers.forEach(t => {
+    const a = state.answers[t.q];
+    if (a === undefined) return;       // unanswered (e.g. paid q while still free) — skip
+    max += 1;
+    const w = answerWeight(a);
+    if (w > 0) { score += w; reasons.push({ qid: t.q, answer: a }); }
+  });
+  // agent amplification: building agents raises exposure even if base question is answered "yes"
+  if (risk.agentAmplified && buildsAgents()) {
+    max += 1;
+    if (score === 0) { score += 0.5; reasons.push({ qid: 7, answer: 'yes', agent: true }); }
+    else { score += 0.5; }
+  }
+  return { hit: score > 0, score, max, reasons };
+}
+
+// Compute report for a set of risks (filtered by tier availability).
+function computeReport(includePaid) {
+  const pool = RISKS.filter(r => includePaid || r.tier === 'free');
+  let total = 0, totalMax = 0;
+  const hits = [];
+  pool.forEach(r => {
+    const ev = evalRisk(r);
+    if (!ev) return;
+    total += ev.score; totalMax += ev.max;
+    if (ev.hit) hits.push({ risk: r, ev });
+  });
+  const pct = totalMax > 0 ? Math.round(total / totalMax * 100) : 0;
+  return { pct, hits };
+}
+function levelFor(pct) {
+  if (pct <= 33) return { label: 'Low', color: 'var(--green)', soft: 'var(--green-soft)' };
+  if (pct <= 66) return { label: 'Medium', color: 'var(--amber)', soft: 'var(--amber-soft)' };
+  return { label: 'High', color: 'var(--red)', soft: 'var(--red-soft)' };
+}
+function answerText(a) { return a === 'no' ? 'No' : a === 'unsure' ? 'Not sure' : 'Yes'; }
+function paintBadge(badgeEl, lvl) {
+  badgeEl.style.color = lvl.color;
+  badgeEl.style.background = lvl.soft;
+  badgeEl.querySelector('.dot').style.background = lvl.color;
+}
+
+/* ---------------- Free report ---------------- */
+function renderFreeReport() {
+  const { pct, hits } = computeReport(false);
+  const lvl = levelFor(pct);
+  document.getElementById('freeLvl').textContent = lvl.label;
+  paintBadge(document.getElementById('freeBadge'), lvl);
+  const g = document.getElementById('freeGauge');
+  g.style.width = pct + '%'; g.style.background = lvl.color;
+  document.getElementById('freeScoreLine').textContent = `Exposure score ${pct}% · from your 6 free answers.`;
+  document.getElementById('freeRiskCount').textContent = hits.length + (hits.length === 1 ? ' risk' : ' risks');
+
+  const names = document.getElementById('freeNames');
+  names.innerHTML = '';
+  if (!hits.length) {
+    names.innerHTML = '<div class="empty">No major risks flagged from the free questions. The full report evaluates additional risks across every domain.</div>';
+  }
+  hits.forEach(h => {
+    const dom = DOMAINS[h.risk.domain];
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="dot" style="background:${dom.color}"></span>${esc(h.risk.name)}
+      <span class="dtag" style="color:${dom.color};background:${dom.color}14;border-color:${dom.color}33">${esc(dom.label)}</span>
+      <span class="arrow">🔒</span>`;
+    names.appendChild(li);
+  });
+
+  // locked preview: blurred teaser of detailed cards
+  const prev = document.getElementById('lockPreview');
+  prev.innerHTML = '';
+  (hits.length ? hits : [{ risk: RISKS[0] }]).slice(0, 3).forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'risk'; d.setAttribute('open', '');
+    d.innerHTML = `<summary><span class="dot" style="background:${lvl.color}"></span>
+      <span class="rname">${esc(h.risk.name)}</span></summary>
+      <div class="body"><p>${esc(h.risk.desc)}</p>
+      <h4>Mitigating controls</h4>
+      <ul class="controls">${h.risk.controls.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`;
+    prev.appendChild(d);
+  });
+}
+
+/* ---------------- Full report ---------------- */
+function renderFullReport() {
+  const { pct, hits } = computeReport(true);
+  const lvl = levelFor(pct);
+  document.getElementById('fullLvl').textContent = lvl.label;
+  paintBadge(document.getElementById('fullBadge'), lvl);
+  const g = document.getElementById('fullGauge');
+  g.style.width = pct + '%'; g.style.background = lvl.color;
+  document.getElementById('fullScoreLine').textContent = `Exposure score ${pct}% · from all 13 answers.`;
+  document.getElementById('fullRiskCount').textContent = hits.length + (hits.length === 1 ? ' risk' : ' risks');
+
+  const host = document.getElementById('fullRisks');
+  host.innerHTML = '';
+  if (!hits.length) {
+    host.innerHTML = '<div class="empty">No significant risks were flagged based on your answers. Keep maintaining these practices and re-assess as your AI usage evolves.</div>';
+    return;
+  }
+  hits.forEach(h => {
+    const d = document.createElement('details');
+    d.className = 'risk';
+    const dom = DOMAINS[h.risk.domain];
+    const why = h.ev.reasons.map(r => {
+      if (r.agent) return `You build AI agents that take actions on behalf of users (Q7: <b>Yes</b>).`;
+      const q = QUESTIONS.find(x => x.id === r.qid);
+      return `Q${r.qid} — “${esc(q.text)}” → <b>${esc(answerText(r.answer))}</b>`;
+    }).join('<br>');
+    d.innerHTML = `<summary><span class="dot" style="background:${dom.color}"></span>
+      <span class="rname">${esc(h.risk.name)}</span>
+      <span class="dtag" style="color:${dom.color};background:${dom.color}14;border-color:${dom.color}33">${esc(dom.label)}</span>
+      <span class="caret"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></summary>
+      <div class="body">
+        <p>${esc(h.risk.desc)}</p>
+        <h4>Mitigating controls</h4>
+        <ul class="controls">${h.risk.controls.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
+        <div class="why"><b>Why this applies to you:</b><br>${why}</div>
+      </div>`;
+    host.appendChild(d);
+  });
+}
+
+/* ---------------- Payment ----------------
+ * To collect real payments:
+ *   1. In Stripe, create a Payment Link for a $3.99 product.
+ *   2. Set its "After payment" redirect to your site with ?paid=1
+ *      e.g. https://yourdomain.com/?paid=1
+ *   3. Paste the Payment Link URL below.
+ * Until you set it, the button falls back to the demo unlock (no charge). */
+const STRIPE_PAYMENT_LINK = ''; // e.g. 'https://buy.stripe.com/xxxxxxxx'
+
+function openPay() { document.getElementById('payModal').classList.add('show'); }
+function closePay() { document.getElementById('payModal').classList.remove('show'); }
+function confirmPay() {
+  closePay();
+  if (STRIPE_PAYMENT_LINK) {
+    // Preserve the user's answers across the redirect to Stripe and back.
+    try {
+      sessionStorage.setItem('aisec_answers', JSON.stringify(state.answers));
+      sessionStorage.setItem('aisec_profile', JSON.stringify([...state.profile]));
+    } catch (e) {}
+    window.location.href = STRIPE_PAYMENT_LINK;
+    return;
+  }
+  // Demo fallback — no payment link configured yet.
+  state.unlocked = true;
+  go('paid');
+  updateProgress();
+}
+
+// After returning from Stripe (?paid=1), restore answers and unlock.
+function handlePaidReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('paid') !== '1') return false;
+  try {
+    const a = JSON.parse(sessionStorage.getItem('aisec_answers') || '{}');
+    const p = JSON.parse(sessionStorage.getItem('aisec_profile') || '[]');
+    state.answers = a; state.profile = new Set(p);
+  } catch (e) {}
+  state.unlocked = true;
+  // Clean the URL so a refresh doesn't re-trigger.
+  history.replaceState(null, '', window.location.pathname);
+  renderProfile(); renderQuestions(); updateProgress();
+  go('paid');
+  return true;
+}
+
+/* ---------------- Restart ---------------- */
+function restart() {
+  state.profile = new Set();
+  state.answers = {};
+  state.unlocked = false;
+  renderProfile();
+  renderQuestions();
+  updateProgress();
+  go('intro');
+}
+
+/* ---------------- Init ---------------- */
+function renderIntroDomains() {
+  const host = document.getElementById('introDomains');
+  host.innerHTML = Object.values(DOMAINS).map(d =>
+    `<span class="dtag" style="color:${d.color};background:${d.color}14;border-color:${d.color}33">${esc(d.label)}</span>`
+  ).join('');
+}
+renderIntroDomains();
+renderProfile();
+renderQuestions();
+updateProgress();
+document.getElementById('payModal').addEventListener('click', e => {
+  if (e.target.id === 'payModal') closePay();
+});
+// If Stripe is live, hide the demo-mode notice in the modal.
+if (STRIPE_PAYMENT_LINK) {
+  const note = document.querySelector('#payModal .demo-note');
+  if (note) note.style.display = 'none';
+}
+// Handle a return from Stripe checkout.
+handlePaidReturn();
+</script>
+</body>
+</html>

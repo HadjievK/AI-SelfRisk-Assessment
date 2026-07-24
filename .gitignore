@@ -1,0 +1,7 @@
+# Test / tooling artifacts
+.playwright-mcp/
+*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
